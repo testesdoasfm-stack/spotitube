@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpotiTube</title>
+    <script src="https://youtube.com"></script>
+    <style>
+        body {
+            background-color: #121212;
+            color: white;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .header {
+            color: #1DB954;
+            font-size: 32px;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        .main-content {
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        input {
+            width: 100%;
+            padding: 15px;
+            border-radius: 25px;
+            border: none;
+            background-color: #2A2A2A;
+            color: white;
+            font-size: 16px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+            outline: none;
+        }
+        button {
+            background-color: #1DB954;
+            color: black;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+        }
+        #status {
+            margin-top: 30px;
+            font-size: 14px;
+            color: #B3B3B3;
+        }
+        /* Esconde o vídeo ao máximo deixando apenas 1px */
+        #player-wrapper {
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            opacity: 0.1;
+        }
+        .bottom-bar {
+            background-color: #181818;
+            width: 100%;
+            padding: 20px 0;
+            text-align: center;
+            border-top: 1px solid #282828;
+        }
+        .play-btn {
+            font-size: 40px;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            width: auto;
+            display: inline;
+            padding: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">SpotiTube</div>
+
+    <div class="main-content">
+        <input type="text" id="songQuery" placeholder="O que queres ouvir? (Ex: Linkin Park Numb)">
+        <button onclick="searchAndPlay()">Pesquisar e Reproduzir</button>
+        <div id="status">Pronto para tocar</div>
+    </div>
+
+    <!-- Mini contentor para o motor do YouTube -->
+    <div id="player-wrapper">
+        <div id="ytPlayer"></div>
+    </div>
+
+    <div class="bottom-bar">
+        <button class="play-btn" onclick="togglePlay()" id="controlBtn">⏸</button>
+    </div>
+
+    <script>
+        let player;
+        let isPlaying = false;
+
+        // Inicia o leitor de forma oculta
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('ytPlayer', {
+                height: '200',
+                width: '200',
+                videoId: '', 
+                events: {
+                    'onStateChange': onPlayerStateChange
+                }
+            });
+        }
+
+        // Procura e toca usando o sistema do YouTube. 
+        // Como é 100% simplificado em HTML puro, usamos um truque para carregar a busca direta
+        function searchAndPlay() {
+            const query = encodeURIComponent(document.getElementById('songQuery').value);
+            if (!query) return;
+
+            document.getElementById('status').innerText = "A carregar do YouTube...";
+            
+            // Usamos uma ferramenta pública para converter o texto em ID de vídeo sem precisar de chaves secretas
+            fetch(`https://images${Math.floor(Math.random() * 3) + 1}://googleusercontent.com{query}`)
+                .then(response => response.text())
+                .then(data => {
+                    // Encontra o primeiro ID de vídeo do YouTube nos resultados da página
+                    const match = data.match(/\/watch\?v=([a-zA-Z0-9_-]{11})/);
+                    if (match && match[1]) {
+                        const videoId = match[1];
+                        player.loadVideoById(videoId);
+                        document.getElementById('status').innerText = "A reproduzir música do YouTube...";
+                        document.getElementById('controlBtn').innerText = "⏸";
+                        isPlaying = true;
+                    } else {
+                        document.getElementById('status').innerText = "Não foi possível encontrar a música.";
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('status').innerText = "Erro na ligação.";
+                });
+        }
+
+        function togglePlay() {
+            if (!player) return;
+            if (isPlaying) {
+                player.pauseVideo();
+                document.getElementById('controlBtn').innerText = "▶";
+            } else {
+                player.playVideo();
+                document.getElementById('controlBtn').innerText = "⏸";
+            }
+            isPlaying = !isPlaying;
+        }
+
+        function onPlayerStateChange(event) {
+            if (event.data == YT.PlayerState.ENDED) {
+                document.getElementById('controlBtn').innerText = "▶";
+                isPlaying = false;
+            }
+        }
+    </script>
+</body>
+</html>
